@@ -9,5 +9,5 @@
     "error": {"cannot_connect": "Kan geen verbinding maken met Odido.", "invalid_auth": "Odido heeft het e-mailadres of wachtwoord geweigerd.", "invalid_code": "Odido heeft de bevestigingscode geweigerd.", "unexpected_response": "Odido gaf een pagina terug die de integratie nog niet herkent. Zet debuglogging aan en deel de opgeschoonde diagnostiek."},
     "abort": {"already_configured": "Dit Odido-account is al ingesteld.", "reauth_successful": "Odido is opnieuw gekoppeld."}
   },
-  "entity": {"sensor": {"used": {"name": "Data verbruikt"}, "remaining": {"name": "Data resterend"}, "limit": {"name": "Databundel"}, "percentage": {"name": "Percentage data verbruikt"}}}
+  "entity": {"sensor": {"used": {"name": "Data verbruikt"}, "remaining": {"name": "Data resterend"}, "limit": {"name": "Databundel"}, "percentage": {"name": "Percentage data verbruikt"}, "plan": {"name": "Abonnement"}, "contract_end": {"name": "Einde contract"}, "last_invoice": {"name": "Laatste factuur"}, "average_invoice": {"name": "Gemiddelde factuur"}, "extra_costs": {"name": "Extra kosten"}, "last_invoice_nl_data": {"name": "Data laatste factuur in Nederland"}, "last_invoice_abroad_data": {"name": "Data laatste factuur in het buitenland"}}}
 }

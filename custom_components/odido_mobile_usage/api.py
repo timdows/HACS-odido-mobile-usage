@@ -120,6 +120,16 @@ class UsageData:
     percentage: float | None = None
     phone_number: str | None = None
     period_end: str | None = None
+    plan_name: str | None = None
+    subscription_type: str | None = None
+    contract_end_date: str | None = None
+    contract_duration_months: int | None = None
+    products: tuple[str, ...] = ()
+    last_invoice_amount: float | None = None
+    average_invoice_amount: float | None = None
+    last_invoice_nl_data_mb: float | None = None
+    last_invoice_abroad_data_mb: float | None = None
+    extra_costs: float | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -129,6 +139,16 @@ class UsageData:
             "percentage": self.percentage,
             "phone_number": self.phone_number,
             "period_end": self.period_end,
+            "plan_name": self.plan_name,
+            "subscription_type": self.subscription_type,
+            "contract_end_date": self.contract_end_date,
+            "contract_duration_months": self.contract_duration_months,
+            "products": list(self.products),
+            "last_invoice_amount": self.last_invoice_amount,
+            "average_invoice_amount": self.average_invoice_amount,
+            "last_invoice_nl_data_mb": self.last_invoice_nl_data_mb,
+            "last_invoice_abroad_data_mb": self.last_invoice_abroad_data_mb,
+            "extra_costs": self.extra_costs,
         }
 
 
@@ -140,7 +160,37 @@ def _to_gb(value: str, unit: str) -> float:
     else:
         normalized = value.replace(".", "")
     number = float(normalized)
-    return round(number / 1024, 3) if unit.lower() == "mb" else number
+    # Mobile providers display data allowances using decimal units:
+    # 1,000 MB equals 1 GB on the Mijn Odido dashboard.
+    return round(number / 1000, 3) if unit.lower() == "mb" else number
+
+
+def _optional_float(value: Any) -> float | None:
+    try:
+        return float(str(value).replace(",", "."))
+    except (TypeError, ValueError):
+        return None
+
+
+def _optional_int(value: Any) -> int | None:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _analytics_customer(html: str) -> dict[str, Any]:
+    """Read only the Customer object from embedded TMNL analytics JSON."""
+    marker = "TMNL.Analytics.register("
+    start = html.find(marker)
+    if start == -1:
+        return {}
+    try:
+        payload, _ = json.JSONDecoder().raw_decode(html[start + len(marker) :])
+    except (json.JSONDecodeError, TypeError):
+        return {}
+    customer = payload.get("Customer") if isinstance(payload, dict) else None
+    return customer if isinstance(customer, dict) else {}
 
 
 def parse_usage(html: str) -> UsageData:
@@ -150,6 +200,7 @@ def parse_usage(html: str) -> UsageData:
     is available, add its exact keys here rather than spreading selectors
     throughout the integration.
     """
+    customer = _analytics_customer(html)
     text = re.sub(r"<[^>]+>", " ", html)
     text = re.sub(r"\s+", " ", text)
     used = remaining = limit = percentage = None
@@ -159,15 +210,30 @@ def parse_usage(html: str) -> UsageData:
         "remaining": r"(?:over|resterend|remaining)[^0-9]{0,30}([0-9.,]+)\s*(GB|MB)",
         "limit": r"(?:bundel|limiet|totaal|total)[^0-9]{0,30}([0-9.,]+)\s*(GB|MB)",
         "fraction": r"([0-9.,]+)\s*(GB|MB)\s*(?:van|of)\s*([0-9.,]+)\s*(GB|MB)",
+        "remaining_fraction": (
+            r"([0-9.,]+)\s*(GB|MB)\s*(?:over|resterend|remaining)\s*"
+            r"(?:van|of)\s*([0-9.,]+)\s*(GB|MB)"
+        ),
         "percentage": r"([0-9.,]+)\s*%",
     }
+    remaining_fraction = re.search(
+        patterns["remaining_fraction"], text, re.IGNORECASE
+    )
+    if remaining_fraction:
+        remaining = _to_gb(
+            remaining_fraction.group(1), remaining_fraction.group(2)
+        )
+        limit = _to_gb(
+            remaining_fraction.group(3), remaining_fraction.group(4)
+        )
+        used = max(round(limit - remaining, 3), 0)
     fraction = re.search(patterns["fraction"], text, re.IGNORECASE)
-    if fraction:
+    if fraction and remaining_fraction is None:
         used = _to_gb(fraction.group(1), fraction.group(2))
         limit = _to_gb(fraction.group(3), fraction.group(4))
     for key in ("used", "remaining", "limit"):
         match = re.search(patterns[key], text, re.IGNORECASE)
-        if match:
+        if match and remaining_fraction is None:
             value = _to_gb(match.group(1), match.group(2))
             if key == "used":
                 used = value
@@ -178,7 +244,7 @@ def parse_usage(html: str) -> UsageData:
     match = re.search(patterns["percentage"], text, re.IGNORECASE)
     if match:
         percentage = float(match.group(1).replace(",", "."))
-    if percentage is None and used is not None and limit:
+    if used is not None and limit:
         percentage = round(used / limit * 100, 1)
     if remaining is None and used is not None and limit is not None:
         remaining = max(round(limit - used, 3), 0)
@@ -189,6 +255,32 @@ def parse_usage(html: str) -> UsageData:
         text,
         re.IGNORECASE,
     )
+    extra_costs_match = re.search(
+        r"extra\s*kosten.{0,80}?€\s*([0-9.,]+)", text, re.IGNORECASE
+    )
+
+    products = tuple(
+        product["ProductName"]
+        for product in customer.get("Products", [])
+        if isinstance(product, dict)
+        and isinstance(product.get("ProductName"), str)
+    )
+    last_invoice = customer.get("LastInvoice", {})
+    if not isinstance(last_invoice, dict):
+        last_invoice = {}
+    breakdowns = {
+        item.get("Code"): item
+        for item in last_invoice.get("Breakdowns", [])
+        if isinstance(item, dict) and isinstance(item.get("Code"), str)
+    }
+
+    def breakdown_mb(code: str) -> float | None:
+        item = breakdowns.get(code)
+        if not item or str(item.get("UnitType", "")).lower() != "kb":
+            return None
+        value = _optional_float(item.get("Value"))
+        return round(value / 1000, 3) if value is not None else None
+
     if used is None and remaining is None and limit is None and percentage is None:
         # Include a short structural fingerprint in debug logs, never page data.
         _LOGGER.debug("No usage values found (response length=%d)", len(html))
@@ -200,6 +292,19 @@ def parse_usage(html: str) -> UsageData:
         percentage=percentage,
         phone_number=phone.group(0) if phone else None,
         period_end=period.group(1) if period else None,
+        plan_name=customer.get("CurrentRateplanDescription"),
+        subscription_type=customer.get("CurrentSubscriptionType")
+        or customer.get("SubscriptionType"),
+        contract_end_date=customer.get("EndDate"),
+        contract_duration_months=_optional_int(customer.get("ContractDuration")),
+        products=products,
+        last_invoice_amount=_optional_float(last_invoice.get("Amount")),
+        average_invoice_amount=_optional_float(customer.get("AverageInvoiceAmount")),
+        last_invoice_nl_data_mb=breakdown_mb("DATAV"),
+        last_invoice_abroad_data_mb=breakdown_mb("INTB"),
+        extra_costs=(
+            _optional_float(extra_costs_match.group(1)) if extra_costs_match else None
+        ),
     )
 
 

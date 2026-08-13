@@ -14,5 +14,5 @@
     "error": {"cannot_connect": "Could not connect to Odido.", "invalid_auth": "Odido rejected the email address or password.", "invalid_code": "Odido rejected the confirmation code.", "unexpected_response": "Odido returned a page the integration does not recognize yet. Enable debug logging and share the redacted diagnostics."},
     "abort": {"already_configured": "This Odido account is already configured.", "reauth_successful": "Odido was reconnected successfully."}
   },
-  "entity": {"sensor": {"used": {"name": "Data used"}, "remaining": {"name": "Data remaining"}, "limit": {"name": "Data allowance"}, "percentage": {"name": "Data used percentage"}}}
+  "entity": {"sensor": {"used": {"name": "Data used"}, "remaining": {"name": "Data remaining"}, "limit": {"name": "Data allowance"}, "percentage": {"name": "Data used percentage"}, "plan": {"name": "Plan"}, "contract_end": {"name": "Contract end"}, "last_invoice": {"name": "Last invoice"}, "average_invoice": {"name": "Average invoice"}, "extra_costs": {"name": "Extra costs"}, "last_invoice_nl_data": {"name": "Last invoice data in the Netherlands"}, "last_invoice_abroad_data": {"name": "Last invoice data abroad"}}}
 }

@@ -32,7 +32,14 @@
       "used": {"name": "Data used"},
       "remaining": {"name": "Data remaining"},
       "limit": {"name": "Data allowance"},
-      "percentage": {"name": "Data used percentage"}
+      "percentage": {"name": "Data used percentage"},
+      "plan": {"name": "Plan"},
+      "contract_end": {"name": "Contract end"},
+      "last_invoice": {"name": "Last invoice"},
+      "average_invoice": {"name": "Average invoice"},
+      "extra_costs": {"name": "Extra costs"},
+      "last_invoice_nl_data": {"name": "Last invoice data in the Netherlands"},
+      "last_invoice_abroad_data": {"name": "Last invoice data abroad"}
     }
   }
 }
