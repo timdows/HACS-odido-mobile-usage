@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from typing import TYPE_CHECKING
 
-from .api import OdidoClient
 from .const import CONF_COOKIES, CONF_USAGE_URL, DEFAULT_USAGE_URL, PLATFORMS
-from .coordinator import OdidoDataUpdateCoordinator
+
+if TYPE_CHECKING:
+    from homeassistant.config_entries import ConfigEntry
+    from homeassistant.core import HomeAssistant
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+    from .api import OdidoClient
+    from .coordinator import OdidoDataUpdateCoordinator
+
     client = OdidoClient(
         async_get_clientsession(hass),
         entry.data[CONF_USERNAME],

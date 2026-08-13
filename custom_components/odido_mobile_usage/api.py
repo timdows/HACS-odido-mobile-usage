@@ -284,10 +284,16 @@ class OdidoClient:
         return _looks_logged_in(url, html)
 
     async def async_get_usage(self) -> UsageData:
+        """Fetch and normalize the current usage page."""
+        _, html = await self.async_get_usage_page()
+        return parse_usage(html)
+
+    async def async_get_usage_page(self) -> tuple[str, str]:
+        """Fetch the authenticated usage page for local troubleshooting."""
         url, html = await self._get_text(self.usage_url)
         if not _looks_logged_in(url, html):
             raise OdidoInvalidAuth("The Odido session has expired")
-        return parse_usage(html)
+        return url, html
 
     def export_cookies(self) -> dict[str, str]:
         """Export session cookies for the config entry."""
