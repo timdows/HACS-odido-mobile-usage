@@ -1,0 +1,13 @@
+{
+  "domain": "odido_mobile_usage",
+  "name": "Odido Mobile Usage",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://github.com/tim/HACS-odido-mobile-usage",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/tim/HACS-odido-mobile-usage/issues",
+  "loggers": ["custom_components.odido_mobile_usage"],
+  "requirements": [],
+  "version": "0.1.0"
+}
